@@ -6,7 +6,8 @@
 
 A fast, minimalist **Grocery Price Scanner & Receipt Tracker** for Android — point your camera at the price tags in the aisle and watch your total add up as you shop, without ads, subscriptions, or sign-ups.
 
-[![Download Latest APK](https://img.shields.io/badge/Download-Latest%20APK-2EA44F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/mjmedina-dev/receiptify/releases/latest)
+<a href="https://github.com/mjmedina-dev/receiptify/releases/latest"><img src="https://raw.githubusercontent.com/mjmedina-dev/receiptify/assets/receiptify-download.png" alt="Download the APK: free, Android 8.0 or later, about 53 MB" width="250" /></a>
+
 [![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#download)
 [![Privacy](https://img.shields.io/badge/On--Device%20Scanning-Zero%20Ads-111111?style=for-the-badge)](#what-you-can-do-with-receiptify)
 
@@ -42,7 +43,7 @@ You pick up a few things, guess the total in your head, and the counter says som
 
 1. Go to the [**Latest Release**](https://github.com/mjmedina-dev/receiptify/releases/latest).
 2. Download `Receiptify-25.11.5.apk` (~53 MB).
-3. Open the file on your Android phone (Android 8.0+) to install.
+3. Open the file on your Android phone (Android 8.0+) to install. If Android asks, allow your browser or file manager to install apps.
 
 ---
 
