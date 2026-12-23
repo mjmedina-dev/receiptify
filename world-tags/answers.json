@@ -1,0 +1,554 @@
+{
+ "us-walmart.png": {
+  "country": "USA",
+  "store": "Walmart",
+  "brand": "GREAT VALUE",
+  "product": "WHOLE VITAMIN D MILK",
+  "price": 342,
+  "cur": "$",
+  "script": "latin",
+  "note": "raised cents, unit price in ¢"
+ },
+ "us-kroger.png": {
+  "country": "USA",
+  "store": "Kroger",
+  "brand": "CHEERIOS",
+  "product": "HONEY NUT",
+  "price": [
+   299,
+   479
+  ],
+  "cur": "$",
+  "script": "latin",
+  "note": "card price against regular price"
+ },
+ "us-target.png": {
+  "country": "USA",
+  "store": "Target",
+  "brand": "GOOD & GATHER",
+  "product": "TRAIL MIX",
+  "price": 599,
+  "cur": "$",
+  "script": "latin",
+  "note": "price first, name under it"
+ },
+ "us-2for5.png": {
+  "country": "USA",
+  "store": "Safeway",
+  "brand": "LAY'S",
+  "product": "CLASSIC POTATO CHIPS",
+  "price": 349,
+  "cur": "$",
+  "script": "latin",
+  "note": "multi-buy is printed bigger than the single price"
+ },
+ "ca-loblaws.png": {
+  "country": "Canada",
+  "store": "Loblaws",
+  "brand": "PC BLUE MENU",
+  "product": "GREEK YOGURT",
+  "price": 649,
+  "cur": "$",
+  "script": "latin",
+  "note": "two languages, no currency sign"
+ },
+ "mx-soriana.png": {
+  "country": "Mexico",
+  "store": "Soriana",
+  "brand": "LA COSTEÑA",
+  "product": "FRIJOLES REFRITOS",
+  "price": 2490,
+  "cur": "$",
+  "script": "latin",
+  "note": ""
+ },
+ "uk-tesco.png": {
+  "country": "UK",
+  "store": "Tesco",
+  "brand": "HEINZ",
+  "product": "TOMATO KETCHUP",
+  "price": [
+   390,
+   350
+  ],
+  "cur": "£",
+  "script": "latin",
+  "note": "two prices side by side: with and without the card"
+ },
+ "uk-aldi.png": {
+  "country": "UK",
+  "store": "Aldi",
+  "brand": "BROOKLEA",
+  "product": "NATURAL YOGURT",
+  "price": 89,
+  "cur": "£",
+  "script": "latin",
+  "note": "pence only, no pound sign"
+ },
+ "de-edeka.png": {
+  "country": "Germany",
+  "store": "Edeka",
+  "brand": "BARILLA",
+  "product": "SPAGHETTI NO. 5",
+  "price": 179,
+  "cur": "€",
+  "script": "latin",
+  "note": "comma decimals, price per kg"
+ },
+ "de-lidl.png": {
+  "country": "Germany",
+  "store": "Lidl",
+  "brand": "MILBONA",
+  "product": "FRISCHE VOLLMILCH",
+  "price": 95,
+  "cur": "€",
+  "script": "latin",
+  "note": "white print on red, deposit, fat % looks like a price"
+ },
+ "fr-carrefour.png": {
+  "country": "France",
+  "store": "Carrefour",
+  "brand": "BONNE MAMAN",
+  "product": "CONFITURE DE FRAISES",
+  "price": 245,
+  "cur": "€",
+  "script": "latin",
+  "note": "the euro sign is the decimal point"
+ },
+ "es-mercadona.png": {
+  "country": "Spain",
+  "store": "Mercadona",
+  "brand": "HACENDADO",
+  "product": "ACEITE DE OLIVA VIRGEN EXTRA",
+  "price": 895,
+  "cur": "€",
+  "script": "latin",
+  "note": ""
+ },
+ "it-esselunga.png": {
+  "country": "Italy",
+  "store": "Esselunga",
+  "brand": "MUTTI",
+  "product": "PASSATA DI POMODORO",
+  "price": 139,
+  "cur": "€",
+  "script": "latin",
+  "note": "struck-out price; discount already taken off"
+ },
+ "nl-ah.png": {
+  "country": "Netherlands",
+  "store": "Albert Heijn",
+  "brand": "DOUWE EGBERTS",
+  "product": "AROMA ROOD",
+  "price": 849,
+  "cur": "€",
+  "script": "latin",
+  "note": "1+1 offer, no currency sign"
+ },
+ "pl-biedronka.png": {
+  "country": "Poland",
+  "store": "Biedronka",
+  "brand": "ŁACIATE",
+  "product": "MLEKO ŚWIEŻE",
+  "price": 399,
+  "cur": "zł",
+  "script": "latin",
+  "note": "Polish letters; sign after the price"
+ },
+ "se-ica.png": {
+  "country": "Sweden",
+  "store": "ICA",
+  "brand": "ARLA",
+  "product": "MELLANMJÖLK",
+  "price": 1690,
+  "cur": "kr",
+  "script": "latin",
+  "note": ""
+ },
+ "ch-migros.png": {
+  "country": "Switzerland",
+  "store": "Migros",
+  "brand": "FREY",
+  "product": "MILCHSCHOKOLADE",
+  "price": 200,
+  "cur": "CHF",
+  "script": "latin",
+  "note": "a dash for no cents"
+ },
+ "tr-migros.png": {
+  "country": "Türkiye",
+  "store": "Migros",
+  "brand": "PINAR",
+  "product": "SÜT YARIM YAĞLI",
+  "price": 4495,
+  "cur": "₺",
+  "script": "latin",
+  "note": ""
+ },
+ "ru-style.png": {
+  "country": "Russia",
+  "store": "Pyaterochka",
+  "brand": "ПРОСТОКВАШИНО",
+  "product": "МОЛОКО",
+  "price": 8999,
+  "cur": "₽",
+  "script": "cyrillic",
+  "note": ""
+ },
+ "bg-dual.png": {
+  "country": "Bulgaria",
+  "store": "Lidl",
+  "brand": "PILOS",
+  "product": "КРАВЕ МАСЛО",
+  "price": 229,
+  "cur": "€",
+  "script": "cyrillic",
+  "note": "the same price in two currencies"
+ },
+ "au-woolworths.png": {
+  "country": "Australia",
+  "store": "Woolworths",
+  "brand": "ARNOTT'S",
+  "product": "TIM TAM ORIGINAL",
+  "price": 300,
+  "cur": "$",
+  "script": "latin",
+  "note": "price, saving and was-price together"
+ },
+ "au-coles-esl.png": {
+  "country": "Australia",
+  "store": "Coles",
+  "brand": "KLEENEX",
+  "product": "FACIAL TISSUE",
+  "price": 1100,
+  "cur": "$",
+  "script": "latin",
+  "note": "electronic label, whole dollars"
+ },
+ "za-shoprite.png": {
+  "country": "South Africa",
+  "store": "Shoprite",
+  "brand": "ALBANY",
+  "product": "SUPERIOR BROWN BREAD",
+  "price": 1799,
+  "cur": "R",
+  "script": "latin",
+  "note": ""
+ },
+ "ae-carrefour.png": {
+  "country": "UAE",
+  "store": "Carrefour",
+  "brand": "ALMARAI",
+  "product": "FRESH LABAN",
+  "price": 725,
+  "cur": "AED",
+  "script": "latin",
+  "note": "English and Arabic"
+ },
+ "eg-arabic.png": {
+  "country": "Egypt",
+  "store": "Arabic-only",
+  "brand": "جهينة",
+  "product": "حليب",
+  "price": 4250,
+  "cur": "EGP",
+  "script": "arabic",
+  "note": "Arabic digits"
+ },
+ "in-dmart.png": {
+  "country": "India",
+  "store": "DMart",
+  "brand": "TATA SALT",
+  "product": "VACUUM EVAPORATED IODISED",
+  "price": 2600,
+  "cur": "₹",
+  "script": "latin",
+  "note": "MRP is not what you pay"
+ },
+ "jp-aeon.png": {
+  "country": "Japan",
+  "store": "Aeon",
+  "brand": "キッコーマン",
+  "product": "しょうゆ",
+  "price": [
+   29800,
+   32184,
+   32100
+  ],
+  "cur": "¥",
+  "script": "cjk",
+  "note": "before-tax price printed bigger than the one you pay"
+ },
+ "jp-latin.png": {
+  "country": "Japan",
+  "store": "Convenience store",
+  "brand": "KIT KAT",
+  "product": "MINI",
+  "price": 128000,
+  "cur": "¥",
+  "script": "latin",
+  "note": "no decimals: a comma for thousands"
+ },
+ "kr-emart.png": {
+  "country": "South Korea",
+  "store": "Emart",
+  "brand": "농심",
+  "product": "신라면",
+  "price": 415000,
+  "cur": "₩",
+  "script": "cjk",
+  "note": ""
+ },
+ "cn-hema.png": {
+  "country": "China",
+  "store": "Supermarket",
+  "brand": "蒙牛",
+  "product": "纯牛奶",
+  "price": 4990,
+  "cur": "¥",
+  "script": "cjk",
+  "note": "member price"
+ },
+ "tw-esl.png": {
+  "country": "Taiwan",
+  "store": "PX Mart",
+  "brand": "NUTELLA",
+  "product": "NUTELLA",
+  "price": 9900,
+  "cur": "NT$",
+  "script": "cjk",
+  "note": "electronic label seen in a real photo: sale price on red"
+ },
+ "th-bigc.png": {
+  "country": "Thailand",
+  "store": "Big C",
+  "brand": "MAMA",
+  "product": "บะหมี่",
+  "price": 6500,
+  "cur": "฿",
+  "script": "thai",
+  "note": ""
+ },
+ "vn-winmart.png": {
+  "country": "Vietnam",
+  "store": "WinMart",
+  "brand": "VINAMILK",
+  "product": "SỮA TƯƠI",
+  "price": 3650000,
+  "cur": "₫",
+  "script": "latin",
+  "note": "a point for thousands, large numbers"
+ },
+ "id-indomaret.png": {
+  "country": "Indonesia",
+  "store": "Indomaret",
+  "brand": "INDOMIE",
+  "product": "MIE GORENG SPESIAL",
+  "price": 310000,
+  "cur": "Rp",
+  "script": "latin",
+  "note": ""
+ },
+ "sg-fairprice.png": {
+  "country": "Singapore",
+  "store": "FairPrice",
+  "brand": "MILO",
+  "product": "CHOCOLATE MALT",
+  "price": 1195,
+  "cur": "$",
+  "script": "latin",
+  "note": ""
+ },
+ "my-aeon.png": {
+  "country": "Malaysia",
+  "store": "Aeon Big",
+  "brand": "ADABI",
+  "product": "SERBUK KARI DAGING",
+  "price": 560,
+  "cur": "RM",
+  "script": "latin",
+  "note": ""
+ },
+ "ph-sm.png": {
+  "country": "Philippines",
+  "store": "SM",
+  "brand": "SM BONUS",
+  "product": "WASHED SUGAR",
+  "price": 7000,
+  "cur": "₱",
+  "script": "latin",
+  "note": "the layout from your sugar photo"
+ },
+ "ph-handwritten.png": {
+  "country": "Philippines",
+  "store": "Public market",
+  "brand": "SAYOTE",
+  "product": "SAYOTE",
+  "price": 4500,
+  "cur": "₱",
+  "script": "latin",
+  "note": "marker pen on card, letters uneven"
+ },
+ "br-atacadao.png": {
+  "country": "Brazil",
+  "store": "Atacadão",
+  "brand": "CAMIL",
+  "product": "ARROZ BRANCO",
+  "price": 2990,
+  "cur": "R$",
+  "script": "latin",
+  "note": "retail and wholesale price on one tag"
+ },
+ "cl-jumbo.png": {
+  "country": "Chile",
+  "store": "Jumbo",
+  "brand": "SOPROLE",
+  "product": "YOGUR BATIDO FRUTILLA",
+  "price": 129000,
+  "cur": "$",
+  "script": "latin",
+  "note": "$ with a point for thousands: $1.290 is 1290 pesos"
+ },
+ "dark-aisle.png": {
+  "country": "USA",
+  "store": "Walmart",
+  "brand": "GREAT VALUE",
+  "product": "WHOLE VITAMIN D MILK",
+  "price": 342,
+  "cur": "$",
+  "script": "latin",
+  "note": "dark aisle, from us-walmart",
+  "hard": true
+ },
+ "blurry.png": {
+  "country": "UK",
+  "store": "Aldi",
+  "brand": "BROOKLEA",
+  "product": "NATURAL YOGURT",
+  "price": 89,
+  "cur": "£",
+  "script": "latin",
+  "note": "blurry, from uk-aldi",
+  "hard": true
+ },
+ "tilted.png": {
+  "country": "Spain",
+  "store": "Mercadona",
+  "brand": "HACENDADO",
+  "product": "ACEITE DE OLIVA VIRGEN EXTRA",
+  "price": 895,
+  "cur": "€",
+  "script": "latin",
+  "note": "tilted, from es-mercadona",
+  "hard": true
+ },
+ "from-the-side.png": {
+  "country": "Germany",
+  "store": "Edeka",
+  "brand": "BARILLA",
+  "product": "SPAGHETTI NO. 5",
+  "price": 179,
+  "cur": "€",
+  "script": "latin",
+  "note": "from the side, from de-edeka",
+  "hard": true
+ },
+ "glare.png": {
+  "country": "Singapore",
+  "store": "FairPrice",
+  "brand": "MILO",
+  "product": "CHOCOLATE MALT",
+  "price": 1195,
+  "cur": "$",
+  "script": "latin",
+  "note": "glare, from sg-fairprice",
+  "hard": true
+ },
+ "curled.png": {
+  "country": "Malaysia",
+  "store": "Aeon Big",
+  "brand": "ADABI",
+  "product": "SERBUK KARI DAGING",
+  "price": 560,
+  "cur": "RM",
+  "script": "latin",
+  "note": "curled, from my-aeon",
+  "hard": true
+ },
+ "far-away.png": {
+  "country": "Mexico",
+  "store": "Soriana",
+  "brand": "LA COSTEÑA",
+  "product": "FRIJOLES REFRITOS",
+  "price": 2490,
+  "cur": "$",
+  "script": "latin",
+  "note": "far away, from mx-soriana",
+  "hard": true
+ },
+ "half-covered.png": {
+  "country": "South Africa",
+  "store": "Shoprite",
+  "brand": "ALBANY",
+  "product": "SUPERIOR BROWN BREAD",
+  "price": 1799,
+  "cur": "R",
+  "script": "latin",
+  "note": "half covered, from za-shoprite",
+  "hard": true
+ },
+ "upside-down.png": {
+  "country": "Philippines",
+  "store": "SM",
+  "brand": "SM BONUS",
+  "product": "WASHED SUGAR",
+  "price": 7000,
+  "cur": "₱",
+  "script": "latin",
+  "note": "upside down, from ph-sm",
+  "hard": true
+ },
+ "scratched.png": {
+  "country": "Malaysia",
+  "store": "Aeon Big",
+  "brand": "ADABI",
+  "product": "SERBUK KARI DAGING",
+  "price": 560,
+  "cur": "RM",
+  "script": "latin",
+  "note": "scratched, from my-aeon",
+  "hard": true
+ },
+ "flicker.png": {
+  "country": "Indonesia",
+  "store": "Indomaret",
+  "brand": "INDOMIE",
+  "product": "MIE GORENG SPESIAL",
+  "price": 310000,
+  "cur": "Rp",
+  "script": "latin",
+  "note": "flicker, from id-indomaret",
+  "hard": true
+ },
+ "warm-light.png": {
+  "country": "India",
+  "store": "DMart",
+  "brand": "TATA SALT",
+  "product": "VACUUM EVAPORATED IODISED",
+  "price": 2600,
+  "cur": "₹",
+  "script": "latin",
+  "note": "warm light, from in-dmart",
+  "hard": true
+ },
+ "eg-latin-digits.png": {
+  "country": "Egypt",
+  "store": "Arabic-only",
+  "brand": "جهينة",
+  "product": "حليب",
+  "price": 4250,
+  "cur": "EGP",
+  "script": "arabic",
+  "note": "Arabic digits"
+ }
+}

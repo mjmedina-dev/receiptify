@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer coin ring for Android 13+ Material You themed icons -->
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M54,26 A28,28 0 1,1 53.99,26 Z M54,30.5 A23.5,23.5 0 1,0 54.01,30.5 Z" />
+    <!-- The receipt, with its items and total cut out -->
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M45.8,38.6H62.2A2,2 0 0,1 64.2,40.6V66L61.65,69.2L59.1,66L56.55,69.2L54,66L51.45,69.2L48.9,66L46.35,69.2L43.8,66V40.6A2,2 0 0,1 45.8,38.6ZM48.75,43.85H54.85A1.15,1.15 0 0,1 54.85,46.15H48.75A1.15,1.15 0 0,1 48.75,43.85ZM59.35,43.85H59.25A1.15,1.15 0 0,1 59.25,46.15H59.35A1.15,1.15 0 0,1 59.35,43.85ZM48.75,49.05H52.85A1.15,1.15 0 0,1 52.85,51.35H48.75A1.15,1.15 0 0,1 48.75,49.05ZM59.35,49.05H59.25A1.15,1.15 0 0,1 59.25,51.35H59.35A1.15,1.15 0 0,1 59.35,49.05ZM49.5,56.1H58.5A1.9,1.9 0 0,1 58.5,59.9H49.5A1.9,1.9 0 0,1 49.5,56.1Z" />
+</vector>

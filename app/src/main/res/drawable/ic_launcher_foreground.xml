@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Soft drop shadow beneath the 3D metallic coin -->
+    <path android:pathData="M54,56.5m-31,0a31,31 0,1 1,62 0a31,31 0,1 1,-62 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="57"
+                android:endColor="#00000000"
+                android:gradientRadius="33"
+                android:startColor="#AA000000"
+                android:type="radial" />
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Coin lower metallic edge thickness (extrusion) -->
+    <path android:pathData="M54,55.8m-28.5,0a28.5,28.5 0,1 1,57 0a28.5,28.5 0,1 1,-57 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#4A4E57"
+                android:endX="76"
+                android:endY="80"
+                android:startColor="#9CA1AC"
+                android:startX="30"
+                android:startY="32"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- Outer gleaming silver coin rim (matching Dime's specular rim) -->
+    <path android:pathData="M54,53.5m-28.5,0a28.5,28.5 0,1 1,57 0a28.5,28.5 0,1 1,-57 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#8A909B"
+                android:endX="76"
+                android:endY="78"
+                android:startColor="#FFFFFF"
+                android:startX="32"
+                android:startY="26"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- Recessed dark inner groove -->
+    <path
+        android:fillColor="#18191D"
+        android:pathData="M54,53.5m-24.2,0a24.2,24.2 0,1 1,48.4 0a24.2,24.2 0,1 1,-48.4 0" />
+
+    <!-- Thin inner silver bevel ring -->
+    <path android:pathData="M54,53.5m-23.1,0a23.1,23.1 0,1 1,46.2 0a23.1,23.1 0,1 1,-46.2 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#D6DAE2"
+                android:endX="72"
+                android:endY="74"
+                android:startColor="#585C66"
+                android:startX="36"
+                android:startY="33"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- Matte dark charcoal inner coin face (matching Dime's coin face) -->
+    <path android:pathData="M54,53.5m-21.9,0a21.9,21.9 0,1 1,43.8 0a21.9,21.9 0,1 1,-43.8 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#1C1D21"
+                android:endX="70"
+                android:endY="73"
+                android:startColor="#303238"
+                android:startX="38"
+                android:startY="34"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- The receipt's shadow on the coin -->
+    <path android:fillColor="#99000000" android:pathData="M46.5,40.8H62.9A2,2 0 0,1 64.9,42.8V68.2L62.35,71.4L59.8,68.2L57.25,71.4L54.7,68.2L52.15,71.4L49.6,68.2L47.05,71.4L44.5,68.2V42.8A2,2 0 0,1 46.5,40.8Z" />
+
+    <!-- Its lower edge, as thick as the metal -->
+    <path android:pathData="M45.8,39.7H62.2A2,2 0 0,1 64.2,41.7V67.1L61.65,70.3L59.1,67.1L56.55,70.3L54,67.1L51.45,70.3L48.9,67.1L46.35,70.3L43.8,67.1V41.7A2,2 0 0,1 45.8,39.7Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#4E525B"
+                android:endX="54"
+                android:endY="70"
+                android:startColor="#8F949F"
+                android:startX="54"
+                android:startY="38"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- The polished silver receipt, torn along the bottom -->
+    <path android:pathData="M45.8,38.6H62.2A2,2 0 0,1 64.2,40.6V66L61.65,69.2L59.1,66L56.55,69.2L54,66L51.45,69.2L48.9,66L46.35,69.2L43.8,66V40.6A2,2 0 0,1 45.8,38.6Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#B4B9C3"
+                android:endX="62"
+                android:endY="69"
+                android:startColor="#FFFFFF"
+                android:startX="46"
+                android:startY="38"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+
+    <!-- Two items and the total, cut into it -->
+    <path android:fillColor="#5A5E68" android:pathData="M48.75,43.85H54.85A1.15,1.15 0 0,1 54.85,46.15H48.75A1.15,1.15 0 0,1 48.75,43.85ZM59.35,43.85H59.25A1.15,1.15 0 0,1 59.25,46.15H59.35A1.15,1.15 0 0,1 59.35,43.85ZM48.75,49.05H52.85A1.15,1.15 0 0,1 52.85,51.35H48.75A1.15,1.15 0 0,1 48.75,49.05ZM59.35,49.05H59.25A1.15,1.15 0 0,1 59.25,51.35H59.35A1.15,1.15 0 0,1 59.35,49.05Z" />
+    <path android:fillColor="#1C1D21" android:pathData="M49.5,56.1H58.5A1.9,1.9 0 0,1 58.5,59.9H49.5A1.9,1.9 0 0,1 49.5,56.1Z" />
+</vector>
