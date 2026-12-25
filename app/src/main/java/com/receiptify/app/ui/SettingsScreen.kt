@@ -97,6 +97,9 @@ fun SettingsScreen(vm: AppViewModel) {
             Hairline(16)
             ActionRow("Erase All Data") { sheet = "erase-all" }
         }
+        SettingsSection("Support") {
+            LinkRow(R.drawable.ic_coffee, Coral, "Buy Me a Coffee", "") { sheet = "coffee" }
+        }
         SettingsSection("About") {
             LinkRow(R.drawable.ic_sf_sparkles, Indigo, "Show Introduction", "", onClick = vm::welcomeAgain)
             Hairline()
@@ -122,6 +125,7 @@ fun SettingsScreen(vm: AppViewModel) {
             "Loyalty Card Pricing" to "Some tags show two prices: a regular price, and a lower one for people with the store's loyalty card.\n\nFor example, a tag says ${pesos(12000, at)} regular and ${pesos(9900, at)} with a card. When this is on, Receiptify uses ${pesos(9900, at)}. When it's off, it uses ${pesos(12000, at)}.\n\nTurn it on only if you have the store's card, or your total will be lower than what you pay. You can switch between the two prices after each scan.",
             "Keep Screen On" to "Stops your screen from turning off while a receipt is open. It uses more battery.",
         ), close)
+        "coffee" -> CoffeeSheet(ask = false, close)
         "privacy" -> PrivacySheet(close)
         "licenses" -> LicensesSheet(close)
     }

@@ -16,8 +16,8 @@ android {
         applicationId = "com.receiptify.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 251105
-        versionName = "25.11.5"
+        versionCode = 251106
+        versionName = "25.11.6"
         // Phones only: emulator libraries would double the size.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
@@ -38,6 +38,8 @@ android {
 
     buildTypes {
         debug {
+            // Installs beside the real app, with its own receipts.
+            applicationIdSuffix = ".debug"
             // Still the test build with the debug key, but Android only pre-compiles apps that aren't debuggable, and
             // Compose stutters without that. Set to true to attach a debugger or read the app's files with run-as.
             isDebuggable = false

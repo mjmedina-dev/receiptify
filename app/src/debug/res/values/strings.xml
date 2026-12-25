@@ -1,0 +1,4 @@
+<resources>
+    <!-- Installed beside the real app, so it's told apart from it. -->
+    <string name="app_name">Receiptify Debug</string>
+</resources>

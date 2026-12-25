@@ -42,8 +42,10 @@ You pick up a few things, guess the total in your head, and the counter says som
 ## Download
 
 1. Go to the [**Latest Release**](https://github.com/mjmedina-dev/receiptify/releases/latest).
-2. Download `Receiptify-25.11.5.apk` (~53 MB).
+2. Download `Receiptify-25.11.6.apk` (~53 MB).
 3. Open the file on your Android phone (Android 8.0+) to install. If Android asks, allow your browser or file manager to install apps.
+
+**Updating from 25.11.5?** Install the new APK over the app you have. Your receipts stay.
 
 ---
 

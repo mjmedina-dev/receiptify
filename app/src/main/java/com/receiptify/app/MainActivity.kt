@@ -70,6 +70,8 @@ import com.receiptify.app.data.plainAmount
 import com.receiptify.app.scan.BarcodeKinds
 import com.receiptify.app.scan.Scan
 import com.receiptify.app.data.CartItem
+import com.receiptify.app.data.CoffeeReminder
+import com.receiptify.app.data.CoffeeStore
 import com.receiptify.app.data.Product
 import com.receiptify.app.scan.ScanMode
 import com.receiptify.app.scan.ScannerScreen
@@ -143,6 +145,22 @@ private fun App(vm: AppViewModel) {
     }
     val window = androidx.compose.ui.platform.LocalView.current
     LaunchedEffect(vm.keepAwake, open) { window.keepScreenOn = vm.keepAwake && open }
+    // The coffee pop-up: at most once per launch, and only in the Philippines, as the QR code works with banks there.
+    var coffee by rememberSaveable { mutableStateOf(false) }
+    var coffeeChecked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(vm.welcomed) {
+        if (!vm.welcomed || coffeeChecked) return@LaunchedEffect
+        val today = java.time.LocalDate.now().toEpochDay()
+        val state = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CoffeeStore.recordOpened(context, today) }
+        // The debug app asks when started with `--ez coffee true`.
+        val testing = context.packageName.endsWith(".debug") && (context as? android.app.Activity)?.intent?.getBooleanExtra("coffee", false) == true
+        if (testing || vm.country == "PH" && CoffeeReminder.shouldAsk(state, today)) {
+            delay(1200)
+            // Someone already doing something isn't interrupted; it can wait for another launch.
+            if (vm.welcomed && tab == Tab.RECEIPTS && !vm.isOpen && vm.draft == null && sheets.isEmpty()) { coffee = true; CoffeeStore.saveAsked(context, today) }
+        }
+        coffeeChecked = true
+    }
     Box(Modifier.fillMaxSize().background(Receiptify.colors.page)) {
     CompositionLocalProvider(LocalSheets provides sheets) {
     run {
@@ -253,6 +271,7 @@ private fun App(vm: AppViewModel) {
             onDismiss = { vm.draft = null },
         )
     }
+    if (coffee) com.receiptify.app.ui.CoffeeSheet(ask = true) { coffee = false }
     Notice(vm.notice, vm::noticeSeen, Modifier.align(Alignment.BottomCenter))
     AnimatedVisibility(!vm.welcomed, enter = fadeIn(tween(200)), exit = fadeOut(tween(320)) + scaleOut(tween(320), targetScale = 1.04f)) {
         WelcomeScreen(vm.country, vm::chooseCountry, vm.defaultBudget, vm::chooseDefaultBudget, vm.theme, vm::chooseTheme, vm.design, vm::chooseDesign, vm::welcomeDone, canLeave = vm.beenWelcomed)

@@ -11,9 +11,9 @@ import java.io.File
 import java.util.Calendar
 
 /**
- * Sample receipts for testing, next to the real ones. With the app closed:
- *   adb shell am broadcast --include-stopped-packages -n com.receiptify.app/.SampleReceiver            adds or resets them
- *   adb shell am broadcast --include-stopped-packages -n com.receiptify.app/.SampleReceiver --ez clear true   removes them
+ * Sample receipts for testing, in the debug app. With the app closed:
+ *   adb shell am broadcast --include-stopped-packages -n com.receiptify.app.debug/com.receiptify.app.SampleReceiver            adds or resets them
+ *   adb shell am broadcast --include-stopped-packages -n com.receiptify.app.debug/com.receiptify.app.SampleReceiver --ez clear true   removes them
  */
 class SampleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
