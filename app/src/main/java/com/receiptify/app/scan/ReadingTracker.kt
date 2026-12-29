@@ -30,6 +30,9 @@ data class Tracked(
     /** The same tag read again gives the same key, however the camera spelled the name this time. */
     val key: String? get() = cents?.let { "$it|" + (name?.let(TagText::nameKey) ?: "") }
 
+    /** Everywhere the tag's barcode may be: all over the tag, and around what was read on it. */
+    val reach: Box? get() = listOfNotNull(priceBox, nameBox).reduceOrNull(Box::union)?.let { b -> b.pad(maxOf(b.w, b.h) * 0.35f).union(shape?.bounds ?: tagBox ?: b) }
+
     /** The outline to draw: the tag's edges, or failing that everything printed on it together. */
     val outline: Quad? get() = shape ?: listOfNotNull(priceBox, nameBox, tagBox).reduceOrNull(Box::union)?.let { b ->
         val p = maxOf(0.02f, minOf(b.w, b.h) * 0.18f)

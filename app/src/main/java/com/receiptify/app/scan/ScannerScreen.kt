@@ -23,20 +23,11 @@ import android.app.Activity
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.RectF
-import android.util.Size
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
-import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
-import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.Preview
-import androidx.camera.core.UseCaseGroup
-import androidx.camera.core.resolutionselector.ResolutionSelector
-import androidx.camera.core.resolutionselector.ResolutionStrategy
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.StrokeJoin
@@ -108,7 +99,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
@@ -117,8 +107,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
@@ -137,7 +125,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
-import androidx.core.view.doOnLayout
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.receiptify.app.R
 import com.receiptify.app.data.Product
@@ -151,7 +138,6 @@ import com.receiptify.app.ui.GlassIconButton
 import com.receiptify.app.ui.font
 import com.receiptify.app.ui.mono
 import kotlinx.coroutines.delay
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import androidx.compose.ui.geometry.Size as GSize
 
@@ -367,7 +353,7 @@ private fun CameraContent(
     // The tag just added (or edited): not captured again until the camera moves off it.
     var skip by remember { mutableStateOf<Tracked?>(null) }
     val onSkipped = skip?.let { sameTag(it, t) } == true
-    val known = remember(t.key, live.barcode) { t.cents?.let { lookup(Scan(t.name, it, t.promo, live.barcode, null)) } }
+    val known = remember(t.key, live.barcode, t.perKilo, t.alt, t.choice) { t.cents?.let { lookup(Scan(t.name, it, t.promo, live.barcode, null, perKilo = t.perKilo, alt = t.alt, choice = t.choice)) } }
     val again = added?.takeIf { onSkipped && it.key == skip?.key }
     /** How many pieces are on a receipt line now: repeat scans add to the same line. */
     fun qtyOf(id: Long) = trip.items.firstOrNull { it.id == id }?.qty ?: 1
@@ -531,7 +517,7 @@ private fun CameraContent(
                 }
         )
         if (mode == ScanMode.TAG && !shooting) {
-            TagOverlay(t, live.tilt, captured, area, idle, Modifier.fillMaxSize()) {
+            TagOverlay(t, live.tilt, live.quarters, captured, area, idle, Modifier.fillMaxSize()) {
                 PhotoOffer(productPhoto) { if (captured != null) { touched = true; shooting = true } }
             }
         }
@@ -1188,7 +1174,21 @@ private fun Shutter(enabled: Boolean, onClick: () -> Unit) {
 }
 
 /** Where the box is: its middle and size in pixels, and how far it leans. */
-private class Frame(val cx: Float, val cy: Float, val w: Float, val h: Float, val tilt: Float)
+internal class Frame(val cx: Float, val cy: Float, val w: Float, val h: Float, val tilt: Float)
+
+/**
+ * Where a tag read at [tag] (shares of the picture turned upright) is on screen, turned back to how it leans there. The
+ * search area is [aw]×[ah] around [mx], [my]. The box itself only leans: on its side, its width and height change places.
+ */
+internal fun onScreen(tag: Box, tilt: Float, quarters: Int, mx: Float, my: Float, aw: Float, ah: Float): Frame {
+    val side = quarters % 2 == 1
+    val dx = (tag.cx - 0.5f) * (if (side) ah else aw); val dy = (tag.cy - 0.5f) * (if (side) aw else ah)
+    val a = Math.toRadians(tilt + 90.0 * quarters); val cos = kotlin.math.cos(a).toFloat(); val sin = kotlin.math.sin(a).toFloat()
+    return Frame(
+        mx + dx * cos - dy * sin, my + dx * sin + dy * cos,
+        aw * ((if (side) tag.h else tag.w) * 1.05f).coerceIn(0.22f, 1.04f), ah * ((if (side) tag.w else tag.h) * 1.05f).coerceIn(0.14f, 1.04f), tilt,
+    )
+}
 
 /**
  * The box, drawn over the camera. Small and in the middle while looking; on a tag it closes in on it, leaning with it.
@@ -1198,7 +1198,7 @@ private class Frame(val cx: Float, val cy: Float, val w: Float, val h: Float, va
  * Everything moves on springs from wherever it is, so a change halfway never jumps.
  */
 @Composable
-private fun TagOverlay(t: Tracked, tilt: Float, captured: Captured?, area: RectF, idle: GSize, modifier: Modifier = Modifier, below: @Composable () -> Unit) {
+private fun TagOverlay(t: Tracked, tilt: Float, quarters: Int, captured: Captured?, area: RectF, idle: GSize, modifier: Modifier = Modifier, below: @Composable () -> Unit) {
     val held = captured != null
     val reading = t.priceBox != null
     BoxWithConstraints(modifier) {
@@ -1209,15 +1209,7 @@ private fun TagOverlay(t: Tracked, tilt: Float, captured: Captured?, area: RectF
         val tag = tagBounds(t)
         val to = when {
             held -> Frame(mx, my, aw * (shot?.w ?: idle.width).coerceAtMost(1f), ah * (shot?.h ?: idle.height).coerceAtMost(1f), 0f)
-            tag != null -> {
-                // The tag's place, turned back to how it leans on screen.
-                val dx = (tag.cx - 0.5f) * aw; val dy = (tag.cy - 0.5f) * ah
-                val a = Math.toRadians(tilt.toDouble()); val cos = kotlin.math.cos(a).toFloat(); val sin = kotlin.math.sin(a).toFloat()
-                Frame(
-                    mx + dx * cos - dy * sin, my + dx * sin + dy * cos,
-                    aw * (tag.w * 1.05f).coerceIn(0.22f, 1.04f), ah * (tag.h * 1.05f).coerceIn(0.14f, 1.04f), tilt,
-                )
-            }
+            tag != null -> onScreen(tag, tilt, quarters, mx, my, aw, ah)
             else -> Frame(mx, my, aw * idle.width, ah * idle.height, 0f)
         }
         // Soft while following a tag, so the hand's shake doesn't show; livelier, with a hint of give, when it lands.

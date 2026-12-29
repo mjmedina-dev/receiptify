@@ -56,9 +56,18 @@ object TagShape {
     fun find(px: IntArray, w: Int, h: Int, price: Box, others: List<Box> = emptyList()): Quad? {
         if (w < 8 || h < 8) return null
         val ring = ring(px, w, h, price) ?: return null
+        val ph = max(price.h, 3f)
+        // Where a shelf tag may reach: mostly left of and above its price, a little right of and below it.
+        val near = Box(price.l - 16 * ph, price.t - 8 * ph, price.r + 8 * ph, price.b + 6 * ph)
+        val all = Box(0f, 0f, w - 1f, h - 1f)
+        val room = Room(w * h)
         // A pale tag on a pale shelf: when the colour runs on past the tag, look again more strictly.
-        for (strict in listOf(1f, 0.6f, 0.38f)) {
-            val q = find(px, w, h, price, ring, strict) ?: continue
+        for (strict in STRICT) {
+            var paper = spread(px, w, h, ring, strict, near, room)
+            // The price may be small print at one end of a long tag, as on clothes: then the tag ends wherever it ends.
+            val long = paper.ranOut
+            if (long) paper = spread(px, w, h, ring, strict, all, room)
+            val q = corners(paper, w, h, price, long) ?: continue
             val b = q.bounds
             // Another tag's price inside it: that's the shelf, not a tag.
             if (others.none { it.cx in b.l..b.r && it.cy in b.t..b.b }) return q
@@ -100,18 +109,26 @@ object TagShape {
         return v
     }
 
-    private fun find(px: IntArray, w: Int, h: Int, price: Box, ring: Ring, strict: Float): Quad? {
-        val ph = max(price.h, 3f)
+    /** What [spread] works in, kept between its tries. */
+    private class Room(size: Int) { val seen = BooleanArray(size); val queue = IntArray(size) }
+
+    /** All the paper joined to a price: how far it reaches, the places of its four corners, and how much there is. */
+    private class Paper(
+        val minX: Int, val minY: Int, val maxX: Int, val maxY: Int,
+        val tl: Int, val tr: Int, val br: Int, val bl: Int, val area: Int,
+        /** It ran out to the limit, not to the edge of the picture: the colour didn't stop there. */
+        val ranOut: Boolean,
+    )
+
+    /** Spreads out from the price over everything of the paper's colour, as far as [lim]. */
+    private fun spread(px: IntArray, w: Int, h: Int, ring: Ring, strict: Float, lim: Box, room: Room): Paper {
         val inner = ring.inner; val outer = ring.outer; val paper = ring.paper; val wobble = ring.wobble
         // How far a colour may be and still be paper.
         val tol = ((wobble * 2.5f + 14).coerceIn(16f, 36f) * strict).toInt().coerceAtLeast(maxOf(5, wobble))
-
-        // Where the tag may reach: mostly left of and above its price, a little right of and below it.
-        val lim = Box(price.l - 16 * ph, price.t - 8 * ph, price.r + 8 * ph, price.b + 6 * ph)
         val x0 = clampX(lim.l, w); val x1 = clampX(lim.r, w); val y0 = clampY(lim.t, h); val y1 = clampY(lim.b, h)
 
-        val seen = BooleanArray(w * h)
-        val queue = IntArray(w * h)
+        val seen = room.seen.also { it.fill(false) }
+        val queue = room.queue
         var head = 0; var tail = 0
         // Seed with the paper in the ring, and count the price itself as part of the tag.
         for (y in clampY(outer.t, h)..clampY(outer.b, h)) for (x in clampX(outer.l, w)..clampX(outer.r, w)) {
@@ -120,49 +137,57 @@ object TagShape {
             if (inPrice || cheb(px[i], paper) <= tol) { seen[i] = true; queue[tail++] = i }
         }
         var minX = w; var maxX = -1; var minY = h; var maxY = -1
-        var tl = Long.MAX_VALUE; var br = Long.MIN_VALUE; var tr = Long.MIN_VALUE; var bl = Long.MAX_VALUE
+        var tl = Int.MAX_VALUE; var br = Int.MIN_VALUE; var tr = Int.MIN_VALUE; var bl = Int.MAX_VALUE
         var tlP = 0; var brP = 0; var trP = 0; var blP = 0
-        var area = 0
         while (head < tail) {
             val i = queue[head++]
             val x = i % w; val y = i / w
-            area++
             if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y
-            val s = (x + y).toLong(); val d = (x - y).toLong()
+            val s = x + y; val d = x - y
             if (s < tl) { tl = s; tlP = i }; if (s > br) { br = s; brP = i }
             if (d > tr) { tr = d; trP = i }; if (d < bl) { bl = d; blP = i }
             val c = px[i]
             // Spread to neighbours that are paper-coloured and not across a sharp edge.
-            if (x > x0) spread(i - 1, c, px, paper, tol, seen, queue, tail).let { if (it) tail++ }
-            if (x < x1) spread(i + 1, c, px, paper, tol, seen, queue, tail).let { if (it) tail++ }
-            if (y > y0) spread(i - w, c, px, paper, tol, seen, queue, tail).let { if (it) tail++ }
-            if (y < y1) spread(i + w, c, px, paper, tol, seen, queue, tail).let { if (it) tail++ }
+            if (x > x0 && joins(i - 1, c, px, paper, tol, seen)) queue[tail++] = i - 1
+            if (x < x1 && joins(i + 1, c, px, paper, tol, seen)) queue[tail++] = i + 1
+            if (y > y0 && joins(i - w, c, px, paper, tol, seen)) queue[tail++] = i - w
+            if (y < y1 && joins(i + w, c, px, paper, tol, seen)) queue[tail++] = i + w
         }
-        // It ran out to the limit (not the edge of the picture): the colour didn't stop, so there's no clear edge.
-        if ((minX <= x0 && x0 > 0) || (maxX >= x1 && x1 < w - 1) || (minY <= y0 && y0 > 0) || (maxY >= y1 && y1 < h - 1)) return null
+        val ranOut = (minX <= x0 && x0 > 0) || (maxX >= x1 && x1 < w - 1) || (minY <= y0 && y0 > 0) || (maxY >= y1 && y1 < h - 1)
+        return Paper(minX, minY, maxX, maxY, tlP, trP, brP, blP, tail, ranOut)
+    }
+
+    /**
+     * The corners of the tag that [p] is the paper of, or null when it's no tag. A [long] one, reaching further from its
+     * price than shelf tags do, has to look more like a tag: a wall or a package can be the same colour.
+     */
+    private fun corners(p: Paper, w: Int, h: Int, price: Box, long: Boolean): Quad? {
         // Running off three sides of the picture, or filling most of it: that's a wall or a screen, not a tag.
-        val sides = listOf(minX == 0, maxX == w - 1, minY == 0, maxY == h - 1).count { it }
-        if (sides >= 3 || (minX == 0 && maxX == w - 1) || area > w * h * 0.6f) return null
+        val sides = listOf(p.minX == 0, p.maxX == w - 1, p.minY == 0, p.maxY == h - 1).count { it }
+        if (sides >= (if (long) 2 else 3) || (p.minX == 0 && p.maxX == w - 1) || p.area > w * h * 0.6f) return null
         // Hardly bigger than the price: not a tag around it.
-        if (area < price.w * price.h * 1.6f) return null
+        if (p.area < price.w * price.h * 1.6f) return null
         fun xy(i: Int) = (i % w).toFloat() to (i / w).toFloat()
-        val (ax, ay) = xy(tlP); val (bx, by) = xy(trP); val (cx, cy) = xy(brP); val (dx, dy) = xy(blP)
+        val (ax, ay) = xy(p.tl); val (bx, by) = xy(p.tr); val (cx, cy) = xy(p.br); val (dx, dy) = xy(p.bl)
         val quad = Quad(ax, ay, bx + 1, by, cx + 1, cy + 1, dx, dy + 1)
         // A tag fills its four corners. Much less, and the colour wandered off along the shelf; more, and it's round
         // (a sale sign), so its box is its shape.
-        val fill = area / quad.area.coerceAtLeast(1f)
-        if (fill < 0.6f) return null
-        return if (fill > 1.25f || !quad.squarish) Quad.of(Box(minX.toFloat(), minY.toFloat(), maxX + 1f, maxY + 1f)) else quad
+        val fill = p.area / quad.area.coerceAtLeast(1f)
+        val box = Box(p.minX.toFloat(), p.minY.toFloat(), p.maxX + 1f, p.maxY + 1f)
+        if (fill < 0.6f || long && (if (quad.squarish) fill < 0.7f else p.area < box.w * box.h * 0.6f)) return null
+        return if (fill > 1.25f || !quad.squarish) Quad.of(box) else quad
     }
 
-    private fun spread(j: Int, from: Int, px: IntArray, paper: Int, tol: Int, seen: BooleanArray, queue: IntArray, tail: Int): Boolean {
+    /** Whether the paper goes on from a pixel coloured [from] to the one at [j], which then counts as seen. */
+    private fun joins(j: Int, from: Int, px: IntArray, paper: Int, tol: Int, seen: BooleanArray): Boolean {
         if (seen[j]) return false
         val c = px[j]
         if (cheb(c, paper) > tol * 3 / 2 || cheb(c, from) > tol) return false
         seen[j] = true
-        queue[tail] = j
         return true
     }
+
+    private val STRICT = floatArrayOf(1f, 0.6f, 0.38f)
 
     private fun clampX(v: Float, w: Int) = v.toInt().coerceIn(0, w - 1)
     private fun clampY(v: Float, h: Int) = v.toInt().coerceIn(0, h - 1)

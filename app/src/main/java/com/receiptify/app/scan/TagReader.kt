@@ -29,7 +29,7 @@ data class FrameReading(
     val choice: Choice? = null,
     /** Bottle deposit, paid on top. */
     val deposit: Long = 0,
-    /** Set when the tag is two panels side by side: the middle may be between them. */
+    /** The tag is in parts with room between them (two panels, or a long one with its edges unseen): [tag] is where it is. */
     val panels: Boolean = false,
     /** The same digits are printed elsewhere on the tag with a point before the last two. */
     val echoed: Boolean = false,
@@ -48,8 +48,9 @@ data class Inside(val lines: List<OcrLine>, val cut: Boolean)
  *    be the name, so a heading or the next label never is.
  * 3. Without clear edges, every price in view competes for the text around it, so a neighbouring label's name goes
  *    to its own price. On a label the name sits above the price (often starting far to its left) or below it.
+ *    A long, narrow tag (clothes) whose edges can't be told is followed up line by line instead ([column]).
  * 4. Of the text that belongs to the price, the name is the biggest wordy lines, read top to bottom: the small
- *    print (origin, dates, codes, "PER KILO") is left out.
+ *    print (origin, dates, codes, "PER KILO", fabric, measurements) is left out.
  */
 object TagReader {
     fun read(
@@ -93,7 +94,9 @@ object TagReader {
         // The edges must hold the whole price, or they're not this tag's.
         val shape = found?.takeIf { q -> q.bounds.pad(target.box.h * 0.15f).let { it.holds(target.box.l, target.box.t) && it.holds(target.box.r, target.box.b) } }
             ?.let { q -> withBand(q, lines) }
-        val region = shape?.bounds?.pad(maxOf(2f, target.box.h * 0.1f))
+        // A long tag whose edges can't be told, with its price at one end: the print that runs on to its other end.
+        val column = if (shape != null || paperOf == null || mains.size > 1) null else column(target, lines, paperOf)
+        val region = shape?.bounds?.pad(maxOf(2f, target.box.h * 0.1f)) ?: column
         val others = mains.filter { it !== target && (region == null || region.holds(it.box.cx, it.box.cy)) }
             // Much smaller and right by it: this tag's own second price (struck out, per piece), with no name of its own.
             .filter { it.line.size > target.line.size * 0.45f || cost(it.box, target.box) == Float.MAX_VALUE }
@@ -122,7 +125,7 @@ object TagReader {
         }
         // On a shelf strip printed with its own words ("quality products"), the name is on the same paper as the price.
         val samePaper = if (paperOf == null) nameLines else paperOf(target.box).let { mine -> nameLines.filter { TagShape.cheb(paperOf(it.box), mine) < 70 } }
-        val name = pickName(samePaper.ifEmpty { nameLines }, target.box, bounded = region != null)?.let { (text, box) ->
+        val name = pickName(samePaper.ifEmpty { nameLines }, target.box, region)?.let { (text, box) ->
             // The pack size printed on its own line right under the name ("CRN CHPS BBQ" / "100G") belongs to it.
             val size = owned.firstOrNull { l ->
                 TagText.isSize(l.text) && l.box.t >= box.b - 0.3f * l.height && l.box.t - box.b < 2.2f * l.height &&
@@ -204,7 +207,7 @@ object TagReader {
             choice = choice,
             // Never across to the price's own line: "zzgl. Pfand" above "1,19 €" isn't a deposit of 1,19.
             deposit = TagText.depositIn(offerText).takeIf { it > 0 } ?: TagText.depositIn(target.line.text),
-            panels = card != null || taxed != null,
+            panels = card != null || taxed != null || column != null,
             echoed = cents >= 10_000 && !target.sure && hits.any { it.line in owned && it.sure && it.cents * 100 == cents },
             priceSure = choice != null || bulk != null || loose != null || target.sure || coded != null || unit != null && TagText.unitAgrees(cents, unit.cents, unit.line.text, promoText),
             tag = owned.map { it.box }.plus(target.box).plus(listOfNotNull(card?.first?.box, card?.second?.box, withTax?.box)).reduce(Box::union),
@@ -271,7 +274,29 @@ object TagReader {
         return q.copy(tly = maxOf(0f, q.tly - up), try_ = maxOf(0f, q.try_ - up))
     }
 
+    /**
+     * Where a long tag is, from its print alone: lines one above the other from [price] up, each close to the last, on
+     * the same paper and none much bigger than the price, so a package over a shelf tag isn't taken for one. Null when
+     * they stay within reach of the price, as on any shelf tag.
+     */
+    private fun column(price: PriceHit, lines: List<OcrLine>, paperOf: (Box) -> Int): Box? {
+        val ph = maxOf(price.box.h, 8f)
+        val mine = paperOf(price.box)
+        var tag = price.box
+        for (l in lines.filter { it !== price.line && it.box.b <= price.box.t + 0.3f * ph }.sortedByDescending { it.box.b }) {
+            val b = l.box
+            if (tag.t - b.b > 5 * ph) break
+            if (b.r < tag.l - 2 * ph || b.l > tag.r + 2 * ph) continue
+            if (l.size > price.line.size * 2.2f || TagShape.cheb(paperOf(b), mine) > 40) break
+            tag = tag.union(b)
+        }
+        return if (price.box.t - tag.t > REACH * ph && tag.h > tag.w * 1.2f) tag.pad(0.6f * ph) else null
+    }
+
     private fun Box.holds(x: Float, y: Float) = x in l..r && y in t..b
+
+    /** How far above its price a shelf tag's own print goes, in heights of the price. */
+    private const val REACH = 4.5f
 
     /**
      * How well a line fits as part of the label whose price is at [p]; [Float.MAX_VALUE] when it can't be. Lower is
@@ -297,7 +322,7 @@ object TagReader {
                 0f
             }
         }
-        if (bounded && dy > 4.5f * ph) return Float.MAX_VALUE
+        if (bounded && dy > REACH * ph) return Float.MAX_VALUE
         val dx = maxOf(0f, p.l - line.r) + maxOf(0f, line.l - p.r)
         return dy + dx * 0.5f
     }
@@ -305,13 +330,18 @@ object TagReader {
     /**
      * The name: brand and product together. Starts from the biggest wordy line near the price, then takes in the lines
      * of its column above and below, however the tag spaces them: many print a big brand, a gap, then the product in
-     * smaller type ("SM BONUS" / "WASHED SUGAR"). Small print is left out by its size, up to four lines are kept.
+     * smaller type ("SM BONUS" / "WASHED SUGAR"). Small print is left out by its size, up to four lines are kept, five
+     * on a tall, narrow tag. [tag] is where the tag is, when that's known.
      */
-    private fun pickName(lines: List<OcrLine>, price: Box, bounded: Boolean = false): Pair<String, Box>? {
+    private fun pickName(lines: List<OcrLine>, price: Box, tag: Box? = null): Pair<String, Box>? {
         if (lines.isEmpty()) return null
+        val bounded = tag != null
         val ph = maxOf(price.h, 8f)
         fun away(b: Box) = maxOf(0f, price.t - b.b, b.t - price.b)
-        val anchor = lines.maxBy { it.size / (1 + away(it.box) / (4 * ph)) }
+        // On a long tag the name can be at the far end from the price, so far off is measured by the tag.
+        val far = maxOf(4 * ph, (tag?.h ?: 0f) * 0.5f)
+        val anchor = lines.maxBy { it.size / (1 + away(it.box) / far) }
+        val most = if (tag != null && tag.h > tag.w * 1.3f) 5 else 4
         val tallest = anchor.size
         val rowH = maxOf(1f, tallest * 0.6f)
         // Rows top to bottom, left to right within a row.
@@ -332,8 +362,8 @@ object TagReader {
         while (from > 0 && joined(ordered[from - 1], ordered[from])) from--
         while (to < ordered.lastIndex && joined(ordered[to], ordered[to + 1])) to++
         // The anchor always stays, with the lines right after it before those above.
-        val first = maxOf(from, minOf(at, to - 3))
-        val run = ordered.subList(first, minOf(to + 1, first + 4))
+        val first = maxOf(from, minOf(at, to - most + 1))
+        val run = ordered.subList(first, minOf(to + 1, first + most))
         val text = run.joinToString(" ") { TagText.clean(it.text) }.take(80).trim()
         if (text.length < 3) return null
         return text to run.map { it.box }.reduce(Box::union)

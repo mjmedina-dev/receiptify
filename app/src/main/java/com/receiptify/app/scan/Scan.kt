@@ -21,7 +21,10 @@ data class Scan(
     val choice: Choice? = null,
     val deposit: Long = 0,
 ) {
-    val barcodeKey: String? get() = barcode?.let { BarcodeKinds.key(it.value, it.format) }
+    /** What the barcode says as a store's sticker for weighed goods, when it's one. */
+    val weighed: BarcodeKinds.Weighed? get() = barcode?.let { BarcodeKinds.weighedFor(it.value, listOfNotNull(cents, alt, choice?.cents), perKilo) }
+
+    val barcodeKey: String? get() = barcode?.let { BarcodeKinds.key(it.value, it.format, weighed) }
 
     /** Remembers an item by the name printed on its tag, for tags read without a barcode. */
     val tagKey: String? get() = tagName?.let { TAG_KEY + TagText.nameKey(it) }?.takeIf { it.length > TAG_KEY.length + 2 }

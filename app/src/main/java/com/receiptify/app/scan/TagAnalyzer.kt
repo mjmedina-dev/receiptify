@@ -26,6 +26,8 @@ data class LiveState(
     val hint: Hint? = null,
     /** How far the tag leans, in degrees clockwise. The boxes in [tracked] are as if it were upright. */
     val tilt: Float = 0f,
+    /** Quarter turns clockwise on top of that, for a tag on its side or upside down. */
+    val quarters: Int = 0,
 )
 
 /**
@@ -122,9 +124,7 @@ class TagAnalyzer(
         post.execute {
             try {
                 if (resetAsked) { resetAsked = false; tracker.reset(); reader.reset() }
-                val before = _live.value.tracked.priceBox
-                val prefer = before?.let { Box(it.l * crop.width, it.t * crop.height, it.r * crop.width, it.b * crop.height) }
-                val result = reader.read(crop, inner, prefer)
+                val result = reader.read(crop, inner, _live.value.tracked.priceBox)
                 val up = result.upright
                 val now = SystemClock.elapsedRealtime()
                 val tracked = tracker.update(result.reading, up.width, up.height, now, result.cut)
@@ -134,13 +134,13 @@ class TagAnalyzer(
 
                 // A barcode only counts when it sits on the tag being read, never a neighbour's.
                 var barcode = _live.value.barcode.takeIf { tracked.key != null && tracked.key == barcodeFor }
-                val tag = listOfNotNull(tracked.priceBox, tracked.nameBox).reduceOrNull(Box::union)
-                val found = if (tag == null || !wantBarcode) null
-                    else runCatching { Tasks.await(barcodes.process(InputImage.fromBitmap(up, 0))) }.getOrNull()?.let { onTag(it, tag, up.width, up.height) }
+                val reach = tracked.reach
+                val found = if (reach == null || !wantBarcode) null
+                    else runCatching { Tasks.await(barcodes.process(InputImage.fromBitmap(up, 0))) }.getOrNull()?.let { onTag(it, reach, up.width, up.height) }
                 if (found != null) { barcode = found; barcodeAt = now; barcodeFor = tracked.key }
                 else if (now - barcodeAt > 2500) barcode = null
                 // Nothing changes under a capture, or after the scanner was told to start over.
-                synchronized(tracker) { if (!paused && !resetAsked) _live.value = LiveState(tracked, barcode, hint = if (tracked.partial) Hint.CUT else result.hint.takeIf { tracked.cents == null }, tilt = result.turned) }
+                synchronized(tracker) { if (!paused && !resetAsked) _live.value = LiveState(tracked, barcode, hint = if (tracked.partial) Hint.CUT else result.hint.takeIf { tracked.cents == null }, tilt = result.turned, quarters = result.quarters) }
             } catch (e: Throwable) {
                 // One bad frame (or no memory for it) is skipped; the next may be fine.
                 android.util.Log.w("Receiptify", "Frame not read", e)
@@ -248,13 +248,12 @@ class TagAnalyzer(
         }
     }
 
-    /** The barcode whose middle lies on the tag (fractions of the frame), nearest the tag's middle. */
-    private fun onTag(found: List<Barcode>, tag: Box, w: Int, h: Int): FoundBarcode? {
-        val reach = tag.pad(maxOf(tag.w, tag.h) * 0.35f)
+    /** The barcode whose middle lies within [reach] (fractions of the frame), nearest the middle of it. */
+    private fun onTag(found: List<Barcode>, reach: Box, w: Int, h: Int): FoundBarcode? {
         return found.filter { !it.rawValue.isNullOrBlank() && it.boundingBox != null }
             .map { it to Box(it.boundingBox!!.exactCenterX() / w, it.boundingBox!!.exactCenterY() / h, 0f, 0f) }
             .filter { (_, c) -> c.l in reach.l..reach.r && c.t in reach.t..reach.b }
-            .minByOrNull { (_, c) -> kotlin.math.hypot(c.l - tag.cx, c.t - tag.cy) }
+            .minByOrNull { (_, c) -> kotlin.math.hypot(c.l - reach.cx, c.t - reach.cy) }
             ?.let { (b, _) -> FoundBarcode(b.rawValue!!.trim(), formatName(b.format)) }
     }
 

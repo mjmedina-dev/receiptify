@@ -47,10 +47,10 @@ Camera -> TagAnalyzer -> FrameReader -> TagReader -> ReadingTracker -> ScannerSc
 **How one tag is read:**
 
 1. `CameraRig` runs the camera, and `TagAnalyzer` takes the frames it can keep up with.
-2. `FrameReader` turns one picture into a result. It straightens a leaning tag and brightens a dark one.
+2. `FrameReader` turns one picture into a result. It straightens a leaning tag, turns one that's on its side or upside down, and brightens a dark one. On a long tag with small print (clothes) it enlarges just the tag and reads the name again.
 3. `TextReader` finds the text: ML Kit on every frame, slow Tesseract only for names it can't read.
 4. `TagText` (in `TagParser.kt`) decides what each number is: price, unit price, savings, old price or promo.
-5. `TagReader` picks the one tag being aimed at, its price and its name. `TagShape` finds the tag's edges by colour. `PriceInk` finds small raised centavos.
+5. `TagReader` picks the one tag being aimed at, its price and its name. `TagShape` finds the tag's edges by colour, whatever its shape: first near the price, then as far as the paper goes. `PriceInk` finds small raised centavos.
 6. `ReadingTracker` votes over several frames, so one bad frame can't put a wrong price on screen.
 
 Steps 2 to 5 don't need the camera, so a saved photo reads just as it would live.
@@ -115,6 +115,8 @@ Paths are under `app/src/main/java/com/receiptify/app/`.
 ## Traps
 
 - ML Kit, Tesseract and CameraX find parts of themselves by name. Keep the rules in `proguard-rules.pro` and `android.r8.strictFullModeForKeepRules=false` in `gradle.properties`, or the **release** build crashes while debug works.
+- Limits measured in heights of the price suit shelf tags only. On a clothes tag the price is tiny and the name can be 20 heights away.
+- A 13-digit barcode starting with 2 is a weighed-goods sticker only if its price agrees with the tag (`Scan.weighed`). Clothes shops number their goods from 2 as well.
 - `world-tags/` looks like loose pictures, but tests read them. Don't delete it.
 - Screen tests run one process per class on purpose (`setForkEvery(1)`).
 - Only 64-bit and 32-bit ARM phones are supported, so a normal PC emulator won't run it.
@@ -126,6 +128,7 @@ Files in `app/src/test/` (`.kt`):
 
 - `ParserAndPromoTest`: reading tags, promos and totals. Classes include `TagReaderTest`, `PromoTest`, `TotalsTest`, `WorldTagTest`.
 - `ReadingBugsTest`: one test for each tag that was once read wrong.
+- `LongTagTest`: tall clothes tags, tags on their side or upside down, small print, and barcodes that only look like weighed goods.
 - `StabilityTest`: when to capture. Classes `CaptureTest`, `KeepingTest`, `StrayMarksTest`.
 - `CountryTest`, `LensCheckTest`, `DataBugsTest` (never losing data).
 - `CoffeeReminderTest`, `CoffeeSheetTest`: when the coffee pop-up asks, and its two pages.

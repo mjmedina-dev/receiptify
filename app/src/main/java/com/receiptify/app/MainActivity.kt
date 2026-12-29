@@ -67,7 +67,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import com.receiptify.app.data.plainAmount
-import com.receiptify.app.scan.BarcodeKinds
 import com.receiptify.app.scan.Scan
 import com.receiptify.app.data.CartItem
 import com.receiptify.app.data.CoffeeReminder
@@ -294,9 +293,6 @@ private fun Notice(text: String?, onDone: () -> Unit, modifier: Modifier) {
     }
 }
 
-/** A weighed-goods sticker's own price, when the tag's printed price wasn't read the same. */
-private fun weighed(scan: Scan) = scan.barcode?.let { BarcodeKinds.weighed(it.value) }
-
 /**
  * The price of one piece. A sign that says "3 FOR ₱100" with ₱100 as its big price means ₱33.33 each, and the promo
  * makes three come to exactly ₱100.
@@ -308,7 +304,7 @@ private fun unitCents(scan: Scan): Long {
 
 /** The receipt line for a tag added with one tap. */
 private fun itemFrom(scan: Scan, known: Product?, vm: AppViewModel): CartItem {
-    val weighed = weighed(scan)
+    val weighed = scan.weighed
     return CartItem(
         id = System.currentTimeMillis(),
         barcode = scan.key,
@@ -326,7 +322,7 @@ private fun itemFrom(scan: Scan, known: Product?, vm: AppViewModel): CartItem {
 
 /** The sheet to check a tag over before adding it, filled in from what was read and what's remembered. */
 private fun draftFrom(scan: Scan, known: Product?, vm: AppViewModel): Draft {
-    val weighed = weighed(scan)
+    val weighed = scan.weighed
     val names = (listOfNotNull(known?.name, scan.tagName)).distinct()
     return Draft(
         barcode = scan.key,

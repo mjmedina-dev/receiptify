@@ -18,8 +18,12 @@ data class OcrLine(
 ) {
     /** How tall the print is: along the line's own side, so a tilt doesn't make it look taller. */
     val size: Float get() = corners?.let { kotlin.math.hypot(it[6] - it[0], it[7] - it[1]) } ?: height.toFloat()
+    /** How far the line leans, in degrees clockwise (-180..180): 90 reads downward. */
+    val angle: Float get() = corners?.let { Math.toDegrees(kotlin.math.atan2((it[3] - it[1]).toDouble(), (it[2] - it[0]).toDouble())).toFloat() } ?: 0f
+    /** The quarter turns, clockwise, it's nearest to: 0 upright, 1 reading downward, 2 upside down, 3 reading upward. */
+    val quarter: Int get() = Math.floorMod(Math.round(angle / 90f), 4)
     /** Read as if the picture were the other way up. */
-    val upsideDown: Boolean get() = corners?.let { it[2] < it[0] && kotlin.math.abs(it[2] - it[0]) > kotlin.math.abs(it[3] - it[1]) } ?: false
+    val upsideDown: Boolean get() = quarter == 2
 }
 
 /** A box in pixels (or in fractions of the frame, once normalised). */
@@ -497,6 +501,17 @@ object TagText {
     private val nativeLabel = Regex("""^(促銷|促销|特價|特价|售價|零售价|价格|仅|特売|広告の品|お買得|価格|할인|특가|판매가|가격|ราคา|ลดราคา|พิเศษ|บาท|السعر|عرض|جنيه|ريال|درهم|ЦЕНА|СКИДКА|АКЦИЯ|РУБ|ЛВ)""", RegexOption.IGNORE_CASE)
     private val nativeUnit = Regex("""^[\d.,*xX×%/a-zA-Z]*(円|元|원|당|盒|入|袋|瓶|個|本|枚|입|개|บาท)?[\d.,]*(円|元|원)?$""")
 
+    // What clothes and shoes tags print besides the name. Whole lines only: "100% COTTON TOWEL" and "HIP FLASK 200ML" are names.
+    private const val FIBRE = """(?:COTTON|POLYESTER|NYLON|POLYAMIDE|ELASTANE|SPANDEX|LYOCELL|TENCEL|MODAL|RAYON|VISCOSE|ACRYLIC|LINEN|RAMIE|WOOL|CASHMERE|SILK|CUPRO|LEATHER|POLYURETHANE|DOWN|FEATHERS?)"""
+    private val fabric = Regex("""^\W*(?:\d{1,3}\s?%\s*(?:RECYCLED\s+|ORGANIC\s+)?$FIBRE\W*)+$""", RegexOption.IGNORE_CASE)
+    private val garmentPart = Regex("""^\W*(?:BODY|SHELL|LINING|POCKET(?: LINING)?|RIB|SLEEVES?|TRIM|FILLING|PADDING|OUTER|INNER|COLLAR|CUFFS?|HOOD|UPPER|SOLE|INSOLE|OUTSOLE|FABRIC)(?:\s(?:PART|FABRIC|LINING))?\s*[/:]\W*$""", RegexOption.IGNORE_CASE)
+    private const val LETTER_SIZE = """(?:X{0,3}[SML]|[2-6]XL)"""
+    private val measure = Regex("""^\W*(?:$LETTER_SIZE\s+)?(?:BUST|CHEST|WAIST|HIPS?|INSEAM|HEIGHT|LENGTH|NECK|FOOT LENGTH)\W*\d{2,3}(?:\s?(?:CM|IN))?(?:\W{1,3}\d{2,3})?\s?(?:CM|IN)?\W*$""", RegexOption.IGNORE_CASE)
+    private val garmentSize = Regex("""^\W*SIZE\W*(?:$LETTER_SIZE|\d{1,3}(?:[.,]5)?|FREE|ONE)?\W*$""", RegexOption.IGNORE_CASE)
+
+    /** "65% POLYESTER", "BODY/", "Bust 77-83cm", "SIZE M": about the garment, never its name. */
+    fun isGarmentNote(text: String): Boolean = fabric.matches(text) || garmentPart.matches(text) || measure.matches(text) || garmentSize.matches(text)
+
     private val notWord = Regex("""[^A-Z0-9%.]+""")
     private val notLetters = Regex("[^A-Z]+")
 
@@ -510,7 +525,7 @@ object TagText {
         if (chars.length < 3) return false
         val letters = chars.count { it.isLetter() || it.category == CharCategory.NON_SPACING_MARK || it.category == CharCategory.COMBINING_SPACING_MARK }
         if (letters < 3 || letters < chars.length * 0.5) return false
-        if (isLabel(text)) return false
+        if (isLabel(text) || isGarmentNote(text)) return false
         // Letters the word lists below know nothing about.
         if (text.count { it.isLetter() && it.code > 0x24F } >= 3) return true
         val upper = text.uppercase()
@@ -599,11 +614,11 @@ object BarcodeKinds {
 
     /**
      * One key per product, however it was printed: a 12-digit UPC-A is the same product as its 13-digit EAN form
-     * with a leading zero.
+     * with a leading zero. [weighed] is what the code says as a weighed-goods sticker, when it is one.
      */
-    fun key(value: String, format: String?): String {
+    fun key(value: String, format: String?, weighed: Weighed? = null): String {
         val v = value.trim()
-        weighed(v)?.let { return it.itemKey }
+        weighed?.let { return it.itemKey }
         shelf(v)?.let { return it.itemKey }
         return if (format == UPC_A && v.length == 12 && v.all(Char::isDigit)) "0$v" else v
     }
@@ -629,5 +644,17 @@ object BarcodeKinds {
         val v = value.trim()
         if (v.length != 13 || v[0] != '2' || !v.all(Char::isDigit)) return null
         return Weighed(itemKey = "W" + v.substring(0, 7), priceCents = v.substring(7, 12).toLong())
+    }
+
+    /**
+     * [weighed], if the tag it's on is one: priced by weight, or for one of [prices] give or take a misread digit or its
+     * centavos. Clothes shops number their own goods from 2 as well, and there it's only a number.
+     */
+    fun weighedFor(value: String, prices: List<Long>, byWeight: Boolean): Weighed? = weighed(value)?.takeIf { w ->
+        fun close(p: Long): Boolean {
+            val a = p.toString(); val b = w.priceCents.toString()
+            return p == w.priceCents * 100 || w.priceCents == p * 100 || a.length == b.length && a.indices.count { a[it] != b[it] } <= 1
+        }
+        byWeight || prices.any(::close)
     }
 }

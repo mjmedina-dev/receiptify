@@ -7,7 +7,6 @@ import android.graphics.Paint
 import com.receiptify.app.data.Names
 import com.receiptify.app.data.Region
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.hypot
 
 /** Why a tag can't be read yet, and so what to tell the person. */
@@ -25,18 +24,23 @@ class FrameReader(private val ocr: (Bitmap) -> List<OcrLine>, private val names:
     var tilt = 0f
         private set
     private var blanks = 0
-    /** The tag is upside down. */
-    private var flipped = false
+    /** How the tag is turned on top of [tilt], in quarter turns clockwise: 1 on its side, 2 upside down. */
+    private var quarters = 0
     /** The names [names] gave for a price, so its slow look is taken once or twice, not every frame. */
     private val named = HashMap<Long, Pair<String?, Int>>()
+    /** The names [closer] gave for a price: its look is taken once or twice too. */
+    private val closed = HashMap<Long, Pair<Pair<String, Box>?, Int>>()
 
-    /** [upright] is the picture the boxes in [reading] are in; [cut] says text ran over the edge of the search area. */
-    class Result(val reading: FrameReading, val cut: Boolean, val upright: Bitmap, val turned: Float, val hint: Hint? = null)
+    /**
+     * [upright] is the picture the boxes in [reading] are in; [cut] says text ran over the edge of the search area. The
+     * tag leans [turned] degrees clockwise on the frame given, on top of [quarters] quarter turns.
+     */
+    class Result(val reading: FrameReading, val cut: Boolean, val upright: Bitmap, val turned: Float, val hint: Hint? = null, val quarters: Int = 0)
 
     /** Off the tag: the next number read, even the same one, gets its own closer look. */
-    fun forget() { settled.clear(); named.clear() }
+    fun forget() { settled.clear(); named.clear(); closed.clear() }
 
-    fun reset() { tilt = 0f; blanks = 0; flipped = false; forget() }
+    fun reset() { tilt = 0f; blanks = 0; quarters = 0; forget() }
 
     /**
      * What reading the big and small print apart gave for a number read this way, once it gave the same twice: after
@@ -44,15 +48,22 @@ class FrameReader(private val ocr: (Bitmap) -> List<OcrLine>, private val names:
      */
     private val settled = HashMap<String, Pair<Long, Int>>()
 
-    /** The tag under the middle of [crop]; [inner] is the search area in it, and [prefer] the price read a moment ago. */
-    fun read(frame: Bitmap, box: Box, prefer: Box?): Result {
-        val straight = if (flipped) turnOver(frame) else frame
+    /**
+     * The tag under the middle of [frame]; [box] is the search area in it, and [last] where the price was a moment ago,
+     * in shares (0..1) of the picture it was read in.
+     */
+    fun read(frame: Bitmap, box: Box, last: Box?): Result {
+        val straight = if (quarters == 0) frame else turnBack(frame, quarters)
         val crop = lit(straight)
-        val inner = if (flipped) Box(frame.width - box.r, frame.height - box.b, frame.width - box.l, frame.height - box.t) else box
+        val inner = turnBack(box, frame.width, frame.height, quarters)
+        val prefer = last?.let { Box(it.l * crop.width, it.t * crop.height, it.r * crop.width, it.b * crop.height) }
         val turned = tilt
         val up = if (abs(turned) < 1.5f) crop else turn(crop, -turned)
-        val all = ocr(up)
-        learnTilt(all)
+        val seen = ocr(up)
+        // The tag turned out to be on its side or upside down: it's read from the next frame on, the right way up.
+        if (learnTilt(seen, inner)) return Result(FrameReading(), false, up, 0f, quarters = quarters)
+        // Print running up the side of a tag is no part of its lines, and looks as tall as it's long.
+        val all = seen.filterNot { it.quarter % 2 == 1 && it.text.length >= 3 }
         val whole = if (up === crop) all else all.filter { onPicture(it, crop, turned) }
         val inside = TagReader.inside(TagText.oneSign(whole), inner)
         val read = TagReader.read(
@@ -76,8 +87,44 @@ class FrameReader(private val ocr: (Bitmap) -> List<OcrLine>, private val names:
             cut -> Hint.CUT
             else -> null
         }
-        val clear = if (hint == Hint.FAR) FrameReading() else named(reading, inside.lines, up, inner)
-        return Result(clear, cut, up, if (up === crop) 0f else turned, hint)
+        val clear = if (hint == Hint.FAR) FrameReading() else named(closer(reading, up), inside.lines, up, inner)
+        return Result(clear, cut, up, if (up === crop) 0f else turned, hint, quarters)
+    }
+
+    /**
+     * The name off a long tag, such as a clothes tag. To fit in the box it's held far off, and its small print is easily
+     * missed: the tag alone is enlarged and read again. The price stays as it was read.
+     */
+    private fun closer(r: FrameReading, up: Bitmap): FrameReading {
+        val p = r.price ?: return r
+        if (names != null || p.line.size >= SMALL) return r
+        val tag = (r.shape?.bounds ?: r.tag?.pad(p.box.h * 0.6f)) ?: return r
+        if (tag.h < p.box.h * 8) return r
+        val had = closed[p.cents]
+        // Another garment at the same price: what the last one was called says nothing about it.
+        val other = had?.first != null && r.name != null && had.first!!.first.split(' ').none { w -> w.length >= 3 && w in r.name.split(' ') }
+        val found = if (had != null && !other && (had.first != null || had.second >= 2)) had.first else {
+            enlarged(tag, p, r.shape, up).also { closed[p.cents] = it to (if (other) 0 else had?.second ?: 0) + 1 }
+        } ?: return r
+        fun letters(s: String?) = s?.count(Char::isLetter) ?: 0
+        return if (letters(found.first) > letters(r.name)) r.copy(name = found.first, nameBox = found.second) else r
+    }
+
+    /** The name of the tag at [tag] and where it is in [up], from a bigger copy of just the tag. */
+    private fun enlarged(tag: Box, price: PriceHit, shape: Quad?, up: Bitmap): Pair<String, Box>? {
+        val l = tag.l.toInt().coerceIn(0, up.width - 1); val t = tag.t.toInt().coerceIn(0, up.height - 1)
+        val w = (tag.r.toInt() - l).coerceIn(1, up.width - l); val h = (tag.b.toInt() - t).coerceIn(1, up.height - t)
+        val k = minOf(3f, LARGE / maxOf(w, h))
+        if (k < 1.3f) return null
+        val big = Bitmap.createBitmap((w * k).toInt().coerceAtLeast(1), (h * k).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        Canvas(big).drawBitmap(up, Matrix().apply { setTranslate(-l.toFloat(), -t.toFloat()); postScale(k, k) }, smooth)
+        val at = Box((price.box.l - l) * k, (price.box.t - t) * k, (price.box.r - l) * k, (price.box.b - t) * k)
+        val edges = shape?.map { x, y -> (x - l) * k to (y - t) * k } ?: Quad.of(Box(0f, 0f, big.width.toFloat(), big.height.toFloat()))
+        val lines = ocr(big).filter { it.quarter == 0 }
+        val r = TagReader.read(lines, big.width, big.height, aimX = at.cx, aimY = at.cy, prefer = at, shapeOf = { _, _ -> edges })
+        big.recycle()
+        val name = r.name ?: return null; val box = r.nameBox ?: return null
+        return name to Box(box.l / k + l, box.t / k + t, box.r / k + l, box.b / k + t)
     }
 
     /** The name in the country's own letters, where the quick reader can't read them; and shortened words written out. */
@@ -116,24 +163,32 @@ class FrameReader(private val ocr: (Bitmap) -> List<OcrLine>, private val names:
         return out
     }
 
-    private fun turnOver(b: Bitmap): Bitmap = Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(180f) }, false)
+    /** [b], with a tag that's turned [quarters] quarters clockwise in it turned upright. */
+    private fun turnBack(b: Bitmap, quarters: Int): Bitmap = Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(-90f * quarters) }, false)
 
-    /** Follows the lean of the lines of text: their middle angle, letting single odd ones be. */
-    private fun learnTilt(lines: List<OcrLine>) {
-        // Most lines the wrong way up: turn the next frames over.
+    /**
+     * Follows the lean of the lines of text: their middle angle, letting single odd ones be. True when most of them, the
+     * ones near the middle of [inner] counting most, run some other way altogether: then the next frames are turned.
+     */
+    private fun learnTilt(lines: List<OcrLine>, inner: Box): Boolean {
         val long = lines.filter { it.text.length >= 4 && it.corners != null }
-        if (long.size >= 2 && long.count { it.corners!!.let { c -> c[2] < c[0] && abs(c[2] - c[0]) > abs(c[3] - c[1]) } } * 2 > long.size) {
-            flipped = !flipped; tilt = 0f; forget(); return
+        val votes = FloatArray(4); val count = IntArray(4)
+        val near = minOf(inner.w, inner.h) / 4
+        for (l in long) {
+            val d = hypot(l.box.cx - inner.cx, l.box.cy - inner.cy) / near
+            votes[l.quarter] += 1 / (1 + d * d); count[l.quarter]++
         }
-        val angles = lines.filter { it.text.length >= 4 && it.corners != null }.map { l ->
-            val c = l.corners!!
-            Math.toDegrees(atan2((c[3] - c[1]).toDouble(), (c[2] - c[0]).toDouble())).toFloat()
-        }.filter { abs(it) < 45f }.sorted()
-        if (angles.isEmpty()) { if (++blanks > 5) tilt = 0f; return }
+        val way = votes.indices.maxBy { votes[it] }
+        if (way != 0 && count[way] >= 2 && votes[way] * 2 > votes.sum()) {
+            quarters = (quarters + way) % 4; tilt = 0f; forget(); return true
+        }
+        val angles = long.map { it.angle }.filter { abs(it) < 45f }.sorted()
+        if (angles.isEmpty()) { if (++blanks > 5) { tilt = 0f; quarters = 0 }; return false }
         blanks = 0
         val lean = angles[angles.size / 2]
         if (abs(lean) > 2f) tilt = (tilt + lean).coerceIn(-45f, 45f)
         if (abs(tilt) < 1.5f) tilt = 0f
+        return false
     }
 
     private fun turn(b: Bitmap, degrees: Float): Bitmap {
@@ -287,9 +342,21 @@ class FrameReader(private val ocr: (Bitmap) -> List<OcrLine>, private val names:
     companion object {
         /** Prices printed smaller than this, in pixels, are too far away to read. */
         private const val TINY = 13f
+        /** On a long tag with its price smaller than this, the name's print is too small to be read well as it is. */
+        private const val SMALL = 26f
+        /** How long, in pixels, the longer side of an enlarged tag gets at most. */
+        private const val LARGE = 1600f
         private const val SHAPE_WIDTH = 320f
         private const val PATCH = 72f
         private val smooth = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+
+        /** Where [b], in a [w]×[h] picture, is once a tag turned [quarters] quarters clockwise has been turned upright. */
+        fun turnBack(b: Box, w: Int, h: Int, quarters: Int): Box = when (quarters) {
+            1 -> Box(b.t, w - b.r, b.b, w - b.l)
+            2 -> Box(w - b.r, h - b.b, w - b.l, h - b.t)
+            3 -> Box(h - b.b, b.l, h - b.t, b.r)
+            else -> b
+        }
 
         /**
          * The part of [from] inside [quad], flattened to a straight rectangle, the way a document scanner does, with a
