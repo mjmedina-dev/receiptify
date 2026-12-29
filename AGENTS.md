@@ -118,6 +118,7 @@ Paths are under `app/src/main/java/com/receiptify/app/`.
 - Limits measured in heights of the price suit shelf tags only. On a clothes tag the price is tiny and the name can be 20 heights away.
 - A 13-digit barcode starting with 2 is a weighed-goods sticker only if its price agrees with the tag (`Scan.weighed`). Clothes shops number their goods from 2 as well.
 - `world-tags/` looks like loose pictures, but tests read them. Don't delete it.
+- `fake-tags/` holds made-up tags of many shapes to point the phone at. No test reads them.
 - Screen tests run one process per class on purpose (`setForkEvery(1)`).
 - Only 64-bit and 32-bit ARM phones are supported, so a normal PC emulator won't run it.
 - The app is about 53 MB because the readers are inside it, so scanning works offline.
