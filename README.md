@@ -29,7 +29,7 @@ You pick up a few things, guess the total in your head, and the counter says som
 
 ## What You Can Do with Receiptify
 
-- **Scan price tags in the aisle** — Point the camera at a shelf tag and Receiptify reads the name and the price. No camera, or a tag it can't read? Type the item in instead.
+- **Scan price tags in the aisle** — Point the camera at a price tag and Receiptify reads the name and the price. Shelf tags, tall clothes tags, round stickers, even tags that are sideways or upside down. No camera, or a tag it can't read? Type the item in instead.
 - **Know your total as you go** — Set an optional budget for a trip and see what's left of it with every item you add.
 - **Count the promos** — Percent off, amount off, buy-one-take-one, bundles like 3 for ₱100, and wholesale prices are worked out for you, with your savings on the receipt.
 - **Shop almost anywhere** — Pick from 48 countries for the right currency and price style. Tags in Latin, Chinese, Japanese, Korean, Thai, Arabic and Cyrillic letters can be read. (Prices in Arabic numerals, like ٤٢٫٥٠, can't be read yet.)
@@ -42,10 +42,10 @@ You pick up a few things, guess the total in your head, and the counter says som
 ## Download
 
 1. Go to the [**Latest Release**](https://github.com/mjmedina-dev/receiptify/releases/latest).
-2. Download `Receiptify-25.11.6.apk` (~53 MB).
+2. Download `Receiptify-25.11.7.apk` (~53 MB).
 3. Open the file on your Android phone (Android 8.0+) to install. If Android asks, allow your browser or file manager to install apps.
 
-**Updating from 25.11.5?** Install the new APK over the app you have. Your receipts stay.
+**Already have Receiptify?** Install the new APK over the app you have. Your receipts stay.
 
 ---
 
@@ -65,5 +65,5 @@ You need JDK 21 and the Android SDK. Without a signing key of your own, the app 
 
 ## Credits & License
 
-Parts of Receiptify's interface are adapted from [**Barya**](https://github.com/mjmedina-dev/barya) and from the Android port of [**Dime**](https://github.com/rarfell/dimeApp) by [Rafael Soh](https://github.com/rarfell).  
+Parts of Receiptify's interface are adapted from [**Barya**](https://github.com/mjmedina-dev/barya) and from the Android port of [**Dime**](https://github.com/rafsoh/dimeApp) by [Rafael Soh](https://github.com/rafsoh).  
 Receiptify is free and open-source software licensed under the **GNU General Public License v3.0** (see [LICENSE](LICENSE)). The bundled fonts are licensed under the SIL Open Font License 1.1 and the Apache License 2.0 (see [`licenses/`](licenses/)). Text and barcode recognition uses Google ML Kit, which has its own [terms](https://developers.google.com/ml-kit/terms).

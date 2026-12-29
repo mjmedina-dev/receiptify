@@ -16,8 +16,8 @@ android {
         applicationId = "com.receiptify.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 251106
-        versionName = "25.11.6"
+        versionCode = 251107
+        versionName = "25.11.7"
         // Phones only: emulator libraries would double the size.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
